@@ -146,7 +146,7 @@ public class ConcurrencyLab {
         String[] name = {""};
         Runnable runnable = () -> {
             name[0] = Thread.currentThread().getName();
-            };
+        };
 
         Thread thread = new Thread(runnable, "day22-worker");
         thread.start();
@@ -290,13 +290,13 @@ public class ConcurrencyLab {
             }
         };
 
-        for (int i = 0; i < perThread; i++) {
+        for (int i = 0; i < threads; i++) {
             Thread thread = new Thread(runnable);
             thread.start();
             threadList.add(thread);
         }
 
-        for(Thread t : threadList){
+        for (Thread t : threadList) {
             t.join();
         }
         return plainCount;
@@ -318,6 +318,7 @@ public class ConcurrencyLab {
      * 收尾题会问：锁的到底是什么？为什么锁住以后那三步就不能被插队了？//锁就是一个防止这个逻辑出现并发的操作，因为多个线程同时开启，但是 lockedCount++;这个操作被一个线程抢到就会被锁住阻塞只能等执行完释放锁
      */
     public int lockedIncrement(int threads, int perThread) throws InterruptedException {
+        List<Thread> threadList = new ArrayList<>();
         Runnable runnable = () -> {
             for (int i = 0; i < perThread; i++) {
                 synchronized (this) {
@@ -325,11 +326,13 @@ public class ConcurrencyLab {
                 }
             }
         };
-
         for (int i = 0; i < threads; i++) {
             Thread thread = new Thread(runnable);
+            threadList.add(thread);
             thread.start();
-            thread.join();
+        }
+        for (Thread t : threadList) {
+            t.join();
         }
         return lockedCount;
     }
@@ -350,6 +353,7 @@ public class ConcurrencyLab {
      * 收尾题会问：原子类凭什么不加锁也能对？它的 {@code incrementAndGet()} 最终是什么指令？ 原子类是cas实现的但是其中底层我不懂，但是呢它是包含了一系列读取修改写入操作，这些过程是绝对的不会被其他线程去打扰直到完成
      */
     public int atomicIncrement(int threads, int perThread) throws InterruptedException {
+        List<Thread> threadList = new ArrayList<>();
         Runnable runnable = () -> {
             for (int i = 0; i < perThread; i++) {
                 atomicCount.incrementAndGet();
@@ -358,8 +362,11 @@ public class ConcurrencyLab {
 
         for (int i = 0; i < threads; i++) {
             Thread thread = new Thread(runnable);
+            threadList.add(thread);
             thread.start();
-            thread.join();
+        }
+        for (Thread t : threadList) {
+            t.join();
         }
         return atomicCount.get();
     }
@@ -393,18 +400,11 @@ public class ConcurrencyLab {
                 Thread.onSpinWait();
             }
         });
-        Thread mainThread = new Thread(() -> {
-            try {
-                Thread.sleep(100);
-                stop = true;
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
-        });
         daemon.setDaemon(true);
         daemon.start();
-        mainThread.start();
-        mainThread.join(waitMillis);
-        return !mainThread.isAlive();
+        Thread.sleep(100);
+        stop = true;
+        daemon.join(waitMillis);
+        return !daemon.isAlive();
     }
 }
