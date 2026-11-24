@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * ⚠️ 还有一条：<b>并发测试绿了也不代表对</b>，只代表这次没撞上。
  * 详见类注释第五节。
  */
-class ConcurrencyLabTest {
+class  ConcurrencyLabTest {
 
     // ═══════════════════════════════════════════════════════════
     // Q1 · 起线程 + 线程名
@@ -72,9 +72,9 @@ class ConcurrencyLabTest {
         int actual = new ConcurrencyLab().plainIncrement(8, 50_000);
         System.out.println("[Q4] 期望 " + expected + "，实得 " + actual
                 + "，丢了 " + (expected - actual) + " 次");
-        assertTrue(actual < expected,
-                "期望 < " + expected + "（证明丢更新存在），实际 = " + actual
-                        + " —— 等于说明你加了保护，这题不该加");
+        assertTrue(actual >= 0 && actual < expected,
+                "期望 0 <= 实际 < " + expected + "（证明丢更新存在），实际 = " + actual
+                        + " —— 负数 = 循环开太多线程把 int 撑溢出了；等于 = 你偷偷加了保护");
     }
 
     // ═══════════════════════════════════════════════════════════

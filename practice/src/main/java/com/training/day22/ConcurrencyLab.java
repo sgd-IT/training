@@ -1,5 +1,6 @@
 package com.training.day22;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -103,21 +104,30 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class ConcurrencyLab {
 
-    /** Q4 用：普通 int，故意不做任何保护。 */
+    /**
+     * Q4 用：普通 int，故意不做任何保护。
+     */
     private int plainCount;
 
-    /** Q5 用：这个字段要靠你自己加保护（同步方法 / 同步块都行）。 */
+    /**
+     * Q5 用：这个字段要靠你自己加保护（同步方法 / 同步块都行）。
+     */
     private int lockedCount;
 
-    /** Q6 用：原子类，方法自己就是原子的，不用你加锁。 */
+    /**
+     * Q6 用：原子类，方法自己就是原子的，不用你加锁。
+     */
     private final AtomicInteger atomicCount = new AtomicInteger();
 
-    /** Q7 用：⚠️ 这个字段**少一个修饰符** —— 判断加不加，加了以后能一句话说出理由。 */
-    private boolean stop;
+    /**
+     * Q7 用：⚠️ 这个字段**少一个修饰符** —— 判断加不加，加了以后能一句话说出理由。
+     */
+    private volatile boolean stop;
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q1
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 起一条新线程，把它的名字设成 {@code "day22-worker"}；
      * 在**那条线程里**读 {@code Thread.currentThread().getName()}，等它结束，把读到的名字返回。
@@ -133,21 +143,23 @@ public class ConcurrencyLab {
      * 想跨线程把值带出来，用一个只改内容、不改引用的容器 —— 你选一个。
      */
     public String nameInNewThread() throws InterruptedException {
-        Runnable runnable = new Runnable() {
-            @Override
-            public void run() {
-                System.out.println(Thread.currentThread().getName());
-            }
-        };
+        String[] name = {""};
+        Runnable runnable = () -> {
+            name[0] = Thread.currentThread().getName();
+            };
+
         Thread thread = new Thread(runnable, "day22-worker");
         thread.start();
         thread.join();
-        return thread.getName();
+
+        return name[0];
+
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q2
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 造一个 Thread（body 里读线程名），**不 start，直接调 {@code run()}**，返回读到的名字。
      * <p>
@@ -159,12 +171,18 @@ public class ConcurrencyLab {
      * ⚠️ 答对不算完 —— 收尾题会问：为什么是 main？这时到底有没有新线程？
      */
     public String nameViaRun() {
-        throw new UnsupportedOperationException("TODO Q2");
+        String name = Thread.currentThread().getName();
+        Thread thread = new Thread(() -> {
+            System.out.println(name);
+        });
+        thread.run();
+        return name;
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q3a
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 起 3 条线程，名字分别是 {@code "day22-0"} / {@code "day22-1"} / {@code "day22-2"}；
      * 每条线程**先 {@code Thread.sleep(200)}，再**把自己的名字 {@code add} 进 {@code sink}。
@@ -177,12 +195,37 @@ public class ConcurrencyLab {
      * </ul>
      */
     public int sizeBeforeJoin(List<String> sink) throws InterruptedException {
-        throw new UnsupportedOperationException("TODO Q3a");
+        Thread thread0 = new Thread(() -> {
+            try {
+                Thread.sleep(200);
+                sink.add("day22-0");
+            } catch (InterruptedException e) {
+            }
+        });
+        Thread thread1 = new Thread(() -> {
+            try {
+                Thread.sleep(200);
+                sink.add("day22-1");
+            } catch (InterruptedException e) {
+            }
+        });
+        Thread thread2 = new Thread(() -> {
+            try {
+                Thread.sleep(200);
+                sink.add("day22-2");
+            } catch (InterruptedException e) {
+            }
+        });
+        thread0.start();
+        thread1.start();
+        thread2.start();
+        return sink.size();
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q3b
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 跟 Q3a 一模一样，唯一区别：**join 全部 3 条线程之后**再返回 {@code sink.size()}。
      * <p>
@@ -192,12 +235,40 @@ public class ConcurrencyLab {
      * </ul>
      */
     public int sizeAfterJoin(List<String> sink) throws InterruptedException {
-        throw new UnsupportedOperationException("TODO Q3b");
+        Thread thread0 = new Thread(() -> {
+            try {
+                Thread.sleep(200);
+                sink.add("day22-0");
+            } catch (InterruptedException e) {
+            }
+        });
+        Thread thread1 = new Thread(() -> {
+            try {
+                Thread.sleep(200);
+                sink.add("day22-1");
+            } catch (InterruptedException e) {
+            }
+        });
+        Thread thread2 = new Thread(() -> {
+            try {
+                Thread.sleep(200);
+                sink.add("day22-2");
+            } catch (InterruptedException e) {
+            }
+        });
+        thread0.start();
+        thread1.start();
+        thread2.start();
+        thread0.join();
+        thread1.join();
+        thread2.join();
+        return sink.size();
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q4  ★ 这一题是**故意复现 bug**，不要修它
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 起 {@code threads} 条线程，每条对 {@link #plainCount} 执行 {@code perThread} 次
      * <b>普通 {@code ++}</b>；全部 join 后返回 {@code plainCount} 的最终值。
@@ -212,12 +283,29 @@ public class ConcurrencyLab {
      * 提示：{@code plainCount++} 写在一行，但它是三步。
      */
     public int plainIncrement(int threads, int perThread) throws InterruptedException {
-        throw new UnsupportedOperationException("TODO Q4");
+        List<Thread> threadList = new ArrayList<>();
+        Runnable runnable = () -> {
+            for (int i = 0; i < perThread; i++) {
+                plainCount++;
+            }
+        };
+
+        for (int i = 0; i < perThread; i++) {
+            Thread thread = new Thread(runnable);
+            thread.start();
+            threadList.add(thread);
+        }
+
+        for(Thread t : threadList){
+            t.join();
+        }
+        return plainCount;
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q5
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 跟 Q4 完全一样，但操作的是 {@link #lockedCount}，并且用 {@code synchronized} 保证原子性。
      * <p>
@@ -227,15 +315,29 @@ public class ConcurrencyLab {
      *   <li>只能用 {@code synchronized}（同步方法或同步块都行），不许用原子类</li>
      * </ul>
      * <p>
-     * 收尾题会问：锁的到底是什么？为什么锁住以后那三步就不能被插队了？
+     * 收尾题会问：锁的到底是什么？为什么锁住以后那三步就不能被插队了？//锁就是一个防止这个逻辑出现并发的操作，因为多个线程同时开启，但是 lockedCount++;这个操作被一个线程抢到就会被锁住阻塞只能等执行完释放锁
      */
     public int lockedIncrement(int threads, int perThread) throws InterruptedException {
-        throw new UnsupportedOperationException("TODO Q5");
+        Runnable runnable = () -> {
+            for (int i = 0; i < perThread; i++) {
+                synchronized (this) {
+                    lockedCount++;
+                }
+            }
+        };
+
+        for (int i = 0; i < threads; i++) {
+            Thread thread = new Thread(runnable);
+            thread.start();
+            thread.join();
+        }
+        return lockedCount;
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q6
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 跟 Q5 一样，但用 {@code AtomicInteger}（{@link #atomicCount}）保证原子性。
      * <p>
@@ -245,15 +347,27 @@ public class ConcurrencyLab {
      *   <li>不许加任何锁</li>
      * </ul>
      * <p>
-     * 收尾题会问：原子类凭什么不加锁也能对？它的 {@code incrementAndGet()} 最终是什么指令？
+     * 收尾题会问：原子类凭什么不加锁也能对？它的 {@code incrementAndGet()} 最终是什么指令？ 原子类是cas实现的但是其中底层我不懂，但是呢它是包含了一系列读取修改写入操作，这些过程是绝对的不会被其他线程去打扰直到完成
      */
     public int atomicIncrement(int threads, int perThread) throws InterruptedException {
-        throw new UnsupportedOperationException("TODO Q6");
+        Runnable runnable = () -> {
+            for (int i = 0; i < perThread; i++) {
+                atomicCount.incrementAndGet();
+            }
+        };
+
+        for (int i = 0; i < threads; i++) {
+            Thread thread = new Thread(runnable);
+            thread.start();
+            thread.join();
+        }
+        return atomicCount.get();
     }
 
     // ═══════════════════════════════════════════════════════════
     // TODO Q7
     // ═══════════════════════════════════════════════════════════
+
     /**
      * 演示可见性。做法：
      * <ol>
@@ -274,6 +388,23 @@ public class ConcurrencyLab {
      * ⚠️ 字段在类顶部声明好了，但**少一个修饰符**。你要做的是把它补上，并且能说清为什么。
      */
     public boolean stopIsVisible(long waitMillis) throws InterruptedException {
-        throw new UnsupportedOperationException("TODO Q7");
+        Thread daemon = new Thread(() -> {
+            while (!stop) {
+                Thread.onSpinWait();
+            }
+        });
+        Thread mainThread = new Thread(() -> {
+            try {
+                Thread.sleep(100);
+                stop = true;
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        daemon.setDaemon(true);
+        daemon.start();
+        mainThread.start();
+        mainThread.join(waitMillis);
+        return !mainThread.isAlive();
     }
 }
