@@ -107,7 +107,7 @@ public class ConcurrencyLab {
     /**
      * Q4 用：普通 int，故意不做任何保护。
      */
-    private int plainCount;
+    private  int plainCount;
 
     /**
      * Q5 用：这个字段要靠你自己加保护（同步方法 / 同步块都行）。
