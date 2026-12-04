@@ -5,7 +5,7 @@
 >
 > **新机器开工第一件事：读本文件。** 收工最后一件事：更新本文件并 push。
 
-**最后更新**：2026-12-04（**Day 22 ✅ 完结** —— 代码关 `381/0/0` 连跑 3 次稳定，机制关第 2 轮全过；关键实测：无保护 71448 / **加 volatile 142975（照样丢 25 万）** / synchronized 400000 / AtomicInteger 400000。下一步 **Day 23 `synchronized` 深挖**）
+**最后更新**：2026-12-04（**Day 23 开盘** —— `synchronized` 深挖；`SyncLab` 5 TODO + 3 天然绿，基线 `389 个 / 5 红` 亲验。Day 22 已于同日完结）
 
 ---
 
@@ -35,8 +35,8 @@
 | 项 | 值 |
 |---|---|
 | 已完成 | Day 1 – **22**（Day 22 于 2026-12-04 完结：代码关 `381/0/0` + 机制关全过） |
-| 停在 | **Day 23 · `synchronized` 深挖（K1 第 2 天 / 4）尚未开盘**，等学员开工 |
-| 测试基线 | **2026-11-24 亲验**：`Tests run: 381, Failures: 0, Errors: 0`（连跑 3 次） |
+| 停在 | **Day 23 开盘中**：`SyncLab` 5 个 TODO 等写（`389 个 / 5 红`） |
+| 测试基线 | **2026-12-04 亲验**：`Tests run: 389, Errors: 5`（381 老测试全绿 + 8 新增，3 个天然绿已绿） |
 | 训练流程 | 「开工先读类注释 + 收尾 3 题机制题」+ 2026-10-30 的节奏修订 |
 | 🟡 SQL 状态 | **计划暂停（学员 2026-10-30 要求）**：`s1.sql` 保留未跑，**不算欠账、不阻塞进度**；恢复时间另定 |
 
@@ -64,7 +64,7 @@
 | **K16** | 69–70（2 天） | Axios 封装 + 前后端联调 | **能自己定位 404 / CORS / 字段不匹配** |
 | **K17** | 71–74（4 天） | 集成 → 评测 → 加固 → 复盘 | **现场启动 + 50 条黄金集 + 面试演练** |
 
-**当前位置：K1 · 第 1 天 / 4 ✅ 完成**（Day 22 代码关 + 机制关全过）→ 下一站 K1 第 2 天 = Day 23。
+**当前位置：K1 · 第 2 天 / 4**（Day 23 `synchronized` 深挖，`389 个 / 5 红` 已就位）
 
 ### 🧭 计划执行修订（2026-10-30 学员确认「按你的来」）
 
@@ -87,8 +87,9 @@
 | 项 | 值 |
 |---|---|
 | 已完成 | Day 1 – **22**（Day 22 于 2026-12-04 完结） |
-| **当前训练日** | **Day 23 · `synchronized` 深挖**（K1 第 2 天 / 4）—— 尚未开盘 |
-| 测试基线 | **2026-11-24 亲验**：`Tests run: 381, Failures: 0, Errors: 0`（连跑 3 次稳定） |
+| **当前训练日** | **Day 23 · `synchronized` 深挖**（K1 第 2 天 / 4）—— `SyncLab` 5 TODO + 3 天然绿，5 红 |
+| 测试基线 | **2026-12-04 亲验**：`Tests run: 389, Errors: 5` |
+| **交付目标** | 5 个 TODO 全绿（`389 / 0 / 0`）+ 收尾 3 题（**必须贴 `monitorenter` 与 `ACC_SYNCHRONIZED`**） |
 | **交付目标** | ~~8 个 TODO 全绿~~ ✅ 已达成；**剩**收尾 3 题机制（开卷 + 贴证据行） |
 
 ---
@@ -328,7 +329,33 @@ Integer.toHexString(b & 0xFF) → f3       ← mask 后
 
 ---
 
-## 三·补、Day 22 待办（线程基础 · 并发 Day 1，2026-11-19 开盘）
+## 三·补、Day 23 待办（`synchronized` 深挖，2026-12-04 开盘）
+
+**题目全在** `logs/2026-12-04-day23.md`；脚手架 `SyncLab`，测试 `SyncLabTest`。
+
+| TODO | 方法 | 判定 |
+|---|---|---|
+| Q1 | `sameInstanceMillis` | **≥ 550ms**（同一实例 → 互斥） |
+| Q2 | `differentInstancesMillis` | **< 450ms**（各自 new → 不互斥） |
+| Q3 | `staticMillis` | **≥ 550ms**（static 锁 Class → 跨实例互斥） |
+| Q4 | `mixedLocksMillis` | **< 450ms**（同实例、两把不同锁 → 不互斥） |
+| Q5 | `reentrantDepth` | `reentrantDepth(5)==5`、`(0)==0` |
+| 天然绿 | `concept1/2/3` | `holdsLock` / 方法=ACC_SYNCHRONIZED vs 块=monitorenter / `wait` 要 monitor |
+
+**核心考点**：`synchronized` 锁的是**对象**，不是代码。两个方法都写 `synchronized` 也可能完全不互斥。
+
+| 项 | 值 |
+|---|---|
+| 测试基线 | **2026-12-04 亲验**：`Tests run: 389, Errors: 5` |
+| 收尾 3 题 | **开卷 + 贴证据行**，必须贴出 `monitorenter` / `monitorexit` 与 `ACC_SYNCHRONIZED` |
+| 已验证命令 | `javap -c -p -cp target\classes com.training.day23.SyncLab \| findstr /C:"monitorenter"` → 6 行；`javap -v -p … \| findstr /C:"ACC_SYNCHRONIZED"` → 2 行 |
+| 通过后 | Day 24 · `ReentrantLock` + AQS（K1 第 3 天 / 4） |
+
+> ⚠️ **JDK 21 已删除偏向锁**（JDK 15 废弃、JDK 18 删除）。升级路径是 无锁 → 轻量级 → 重量级，别再背 JDK 8 那张表。
+
+---
+
+## 三·补′、Day 22 存档（已完结 2026-12-04，只读）
 
 **题目全在** `logs/2026-11-19-day22.md`；脚手架 `ConcurrencyLab`，测试 `ConcurrencyLabTest`。
 
